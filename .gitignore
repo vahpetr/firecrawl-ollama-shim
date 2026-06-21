@@ -1,0 +1,13 @@
+# never commit secrets / local env
+.env
+.env.*
+*.secret
+
+# python
+__pycache__/
+*.py[cod]
+
+# editor / os
+.DS_Store
+.idea/
+.vscode/

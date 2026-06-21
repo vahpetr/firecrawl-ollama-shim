@@ -1,0 +1,33 @@
+name: ollama-shim
+
+services:
+  ollama-shim:
+    image: python:3.12-slim
+    container_name: ollama-shim
+    restart: unless-stopped
+    command: ["python", "/shim.py"]
+    volumes:
+      - ./shim.py:/shim.py:ro
+    environment:
+      # Ollama Cloud by default. For a local Ollama use e.g.:
+      #   OLLAMA_UPSTREAM=http://host.docker.internal:11434
+      - OLLAMA_UPSTREAM=https://ollama.com
+      - PORT=8080
+      # - DEBUG_RESPONSES=1
+    ports:
+      # loopback-only debug/health port; Firecrawl reaches the shim over the
+      # shared docker network as http://ollama-shim:8080 (see README).
+      - "127.0.0.1:8088:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8080/healthz')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+# To let Firecrawl resolve `ollama-shim`, share a network. Simplest: connect the
+# shim to Firecrawl's network after `up` (see README), or declare it here, e.g.:
+#
+# networks:
+#   default:
+#     name: firecrawl_backend
+#     external: true
