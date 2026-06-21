@@ -24,6 +24,28 @@ So a self-hosted Firecrawl pointed at Ollama returns `success: true` but
 Ollama *does* handle **forced tool-calling** reliably — which is enough to
 reconstruct the structured output Firecrawl expects.
 
+## "But SELF_HOST.md says Ollama is supported?"
+
+It does list Ollama under AI features — but marks it **Experimental**, and the
+example targets a **local** Ollama (`http://localhost:11434/api`). For
+*extraction* specifically it doesn't hold up, for three independent reasons:
+
+1. **Extract is hardwired to the OpenAI provider.** The extraction code paths call
+   `getModel(..., "openai")`, so they go through the OpenAI **Responses API** +
+   strict **`json_schema`** regardless of `OLLAMA_BASE_URL`.
+2. **Ollama doesn't satisfy that contract** — no `/v1/responses`, and
+   `json_schema` isn't enforced on `/v1/chat/completions` → you get
+   `success: true` with `json: null`.
+3. **The native `OLLAMA_BASE_URL` provider has no auth header** (it's created with
+   `baseURL` only), so it can't authenticate to **Ollama Cloud** (Bearer token) —
+   that path is local-only.
+
+This matches the reports closed as *not planned* / *won't fix*
+([#2491](https://github.com/firecrawl/firecrawl/issues/2491)) and others
+([#1294](https://github.com/firecrawl/firecrawl/issues/1294),
+[#1656](https://github.com/firecrawl/firecrawl/issues/1656)). The shim works
+around all three.
+
 ## What the shim does
 
 It sits between Firecrawl and Ollama (at Firecrawl's `OPENAI_BASE_URL`) and
